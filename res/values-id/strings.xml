@@ -91,6 +91,7 @@
     <string name="vault_empty_description">File yang Anda impor akan dipindahkan ke sini dan disembunyikan dari aplikasi lain</string>
     <string name="action_import_vault">Impor ke Brankas</string>
     <string name="action_export">Ekspor</string>
+    <string name="action_restore">Restore</string>
     <string name="action_delete">Hapus</string>
     <string name="vault_import_success">%d file ditambahkan ke brankas</string>
     <string name="vault_import_error">Gagal mengimpor beberapa file</string>
