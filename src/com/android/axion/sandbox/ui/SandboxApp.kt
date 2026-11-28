@@ -33,6 +33,16 @@ import android.util.IconDrawableFactory
 import android.util.Log
 import android.util.LruCache
 import android.view.View
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
@@ -43,6 +53,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,6 +77,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ExpandMore
@@ -73,6 +87,7 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
@@ -86,10 +101,13 @@ import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -110,6 +128,7 @@ import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -314,11 +333,20 @@ fun SandboxApp(
         initialPage = selectedTabIndex,
         pageCount = { 3 }
     )
+    val vaultToolbarState = remember { VaultToolbarState() }
+    val isVaultPage = pagerState.currentPage == 2 && isPrivateUnlocked
+    val isVaultMultiSelect = isVaultPage && vaultToolbarState.isMultiSelectMode
 
     LaunchedEffect(pagerState.currentPage) {
         onTabIndexChange(pagerState.currentPage)
+        if (pagerState.currentPage != 2) {
+            vaultToolbarState.clearSelection()
+        }
     }
 
+    BackHandler(enabled = isVaultMultiSelect) {
+        vaultToolbarState.clearSelection()
+    }
     val reloadApps: () -> Unit = {
         refreshKey++
         selectedApp?.let { selected ->
@@ -557,6 +585,7 @@ fun SandboxApp(
             ) {
                 HorizontalPager(
                     state = pagerState,
+                    userScrollEnabled = !isVaultMultiSelect,
                     modifier = Modifier.fillMaxSize()
                 ) { page ->
                     when (page) {
@@ -578,20 +607,29 @@ fun SandboxApp(
                         2 -> VaultTab(
                             isUnlocked = isPrivateUnlocked,
                             onUnlockRequest = onUnlockRequest,
-                            onPickingFilesChange = onPickingFilesChange
+                            onPickingFilesChange = onPickingFilesChange,
+                            toolbarState = vaultToolbarState
                         )
                     }
                 }
 
-                M3EFloatingToolbar(
+                SandboxBottomFloatingBar(
                     selectedTab = pagerState.currentPage,
                     onTabSelected = { index ->
                         scope.launch { pagerState.animateScrollToPage(index) }
                     },
                     notificationCount = notificationCount,
+                    showVaultImportFab = isVaultPage && !isVaultMultiSelect,
+                    onVaultImportClick = { vaultToolbarState.triggerImport() },
+                    isVaultMultiSelect = isVaultMultiSelect,
+                    vaultSelectedCount = vaultToolbarState.selectedCount,
+                    onClearVaultSelection = { vaultToolbarState.clearSelection() },
+                    onRestoreVaultSelection = { vaultToolbarState.requestRestore() },
+                    onDeleteVaultSelection = { vaultToolbarState.requestDelete() },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
+                        .padding(horizontal = 16.dp)
                         .padding(bottom = 16.dp)
                 )
             }
@@ -599,13 +637,22 @@ fun SandboxApp(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun M3EFloatingToolbar(
+private fun SandboxBottomFloatingBar(
     selectedTab: Int,
     onTabSelected: (Int) -> Unit,
     notificationCount: Int,
+    showVaultImportFab: Boolean,
+    onVaultImportClick: () -> Unit,
+    isVaultMultiSelect: Boolean,
+    vaultSelectedCount: Int,
+    onClearVaultSelection: () -> Unit,
+    onRestoreVaultSelection: () -> Unit,
+    onDeleteVaultSelection: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val motionScheme = MaterialTheme.motionScheme
     val visibleState = remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         visibleState.value = true
@@ -624,17 +671,197 @@ private fun M3EFloatingToolbar(
         animationSpec = tween(durationMillis = 350),
         label = "m3eToolbarFadeIn"
     )
+    var displayedSelectedCount by remember { mutableIntStateOf(vaultSelectedCount.coerceAtLeast(1)) }
+    if (vaultSelectedCount > 0) {
+        displayedSelectedCount = vaultSelectedCount
+    }
 
+    AnimatedContent(
+        targetState = isVaultMultiSelect,
+        transitionSpec = {
+            (fadeIn(motionScheme.defaultEffectsSpec()) +
+                scaleIn(initialScale = 0.92f, animationSpec = motionScheme.defaultSpatialSpec()))
+                .togetherWith(
+                    fadeOut(motionScheme.fastEffectsSpec()) +
+                        scaleOut(targetScale = 0.92f, animationSpec = motionScheme.fastSpatialSpec())
+                )
+        },
+        contentAlignment = Alignment.Center,
+        label = "sandboxBottomBarMode",
+        modifier = modifier.graphicsLayer {
+            translationY = offsetY
+            this.alpha = alpha
+        }
+    ) { multiSelect ->
+        if (multiSelect) {
+            VaultSelectionFloatingToolbar(
+                selectedCount = displayedSelectedCount,
+                onClearSelection = onClearVaultSelection,
+                onRestoreClick = onRestoreVaultSelection,
+                onDeleteClick = onDeleteVaultSelection
+            )
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                M3EFloatingToolbar(
+                    selectedTab = selectedTab,
+                    onTabSelected = onTabSelected,
+                    notificationCount = notificationCount
+                )
+                AnimatedVisibility(
+                    visible = showVaultImportFab,
+                    enter = fadeIn(motionScheme.defaultEffectsSpec()) +
+                        scaleIn(initialScale = 0.8f, animationSpec = motionScheme.defaultSpatialSpec()) +
+                        expandHorizontally(
+                            animationSpec = motionScheme.defaultSpatialSpec(),
+                            expandFrom = Alignment.Start
+                        ),
+                    exit = fadeOut(motionScheme.fastEffectsSpec()) +
+                        scaleOut(targetScale = 0.8f, animationSpec = motionScheme.fastSpatialSpec()) +
+                        shrinkHorizontally(
+                            animationSpec = motionScheme.fastSpatialSpec(),
+                            shrinkTowards = Alignment.Start
+                        )
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(modifier = Modifier.width(12.dp))
+                        FloatingActionButton(
+                            onClick = onVaultImportClick,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            shape = MaterialTheme.shapes.large,
+                            elevation = FloatingActionButtonDefaults.elevation(
+                                defaultElevation = 2.dp,
+                                pressedElevation = 4.dp
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = stringResource(R.string.action_import_vault)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun VaultSelectionFloatingToolbar(
+    selectedCount: Int,
+    onClearSelection: () -> Unit,
+    onRestoreClick: () -> Unit,
+    onDeleteClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceBright,
         shadowElevation = 2.dp,
-        modifier = modifier
-            .graphicsLayer {
-                translationY = offsetY
-                this.alpha = alpha
+        modifier = modifier.height(64.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FilledTonalIconButton(
+                onClick = onClearSelection,
+                shape = CircleShape,
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.action_cancel)
+                )
             }
-            .height(64.dp)
+
+            Text(
+                text = selectedCount.toString(),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                modifier = Modifier.padding(horizontal = 6.dp)
+            )
+
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(24.dp)
+                    .background(MaterialTheme.colorScheme.outlineVariant)
+            )
+
+            FilledTonalButton(
+                onClick = onRestoreClick,
+                shape = CircleShape,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ),
+                modifier = Modifier.height(44.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Restore,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.action_restore),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            FilledTonalButton(
+                onClick = onDeleteClick,
+                shape = CircleShape,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                ),
+                modifier = Modifier.height(44.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.action_delete),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun M3EFloatingToolbar(
+    selectedTab: Int,
+    onTabSelected: (Int) -> Unit,
+    notificationCount: Int,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceBright,
+        shadowElevation = 2.dp,
+        modifier = modifier.height(64.dp)
     ) {
         Row(
             modifier = Modifier

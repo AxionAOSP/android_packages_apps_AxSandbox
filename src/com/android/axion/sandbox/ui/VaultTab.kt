@@ -25,7 +25,6 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
@@ -58,13 +57,58 @@ import com.android.axion.sandbox.io.FileVaultManager
 import com.android.axion.sandbox.io.VaultFile
 import kotlinx.coroutines.*
 
+@Stable
+class VaultToolbarState {
+    var selectedCount by mutableIntStateOf(0)
+        internal set
+
+    val isMultiSelectMode: Boolean
+        get() = selectedCount > 0
+
+    internal var onImportClick: (() -> Unit)? = null
+    internal var onClearSelection: (() -> Unit)? = null
+    internal var onRestoreSelected: (() -> Unit)? = null
+    internal var onDeleteSelected: (() -> Unit)? = null
+
+    internal fun triggerImport() {
+        onImportClick?.invoke()
+    }
+
+    internal fun clearSelection() {
+        onClearSelection?.invoke()
+    }
+
+    internal fun requestRestore() {
+        onRestoreSelected?.invoke()
+    }
+
+    internal fun requestDelete() {
+        onDeleteSelected?.invoke()
+    }
+
+    internal fun reset() {
+        selectedCount = 0
+        onImportClick = null
+        onClearSelection = null
+        onRestoreSelected = null
+        onDeleteSelected = null
+    }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun VaultTab(
     isUnlocked: Boolean = false,
     onUnlockRequest: () -> Unit = {},
-    onPickingFilesChange: (Boolean) -> Unit = {}
+    onPickingFilesChange: (Boolean) -> Unit = {},
+    toolbarState: VaultToolbarState = remember { VaultToolbarState() }
 ) {
+    LaunchedEffect(isUnlocked) {
+        if (!isUnlocked) {
+            toolbarState.reset()
+        }
+    }
+
     if (!isUnlocked) {
         LockedVaultScreen(onUnlockRequest)
         return
@@ -190,67 +234,58 @@ fun VaultTab(
         openVaultFileInternal(context, file, vaultContentUri(file))
     }
 
+    val triggerImport = {
+        if (!isProcessing) {
+            onPickingFilesChange(true)
+            pickFilesLauncher.launch(arrayOf("*/*"))
+        }
+    }
+
+    LaunchedEffect(selectedFiles.size) {
+        toolbarState.selectedCount = selectedFiles.size
+    }
+
+    SideEffect {
+        toolbarState.onImportClick = triggerImport
+        toolbarState.onClearSelection = { selectedFiles = emptySet() }
+        toolbarState.onRestoreSelected = {
+            if (!isProcessing && selectedFiles.isNotEmpty()) {
+                showRestoreConfirm = true
+            }
+        }
+        toolbarState.onDeleteSelected = {
+            if (!isProcessing && selectedFiles.isNotEmpty()) {
+                showDeleteConfirm = true
+            }
+        }
+    }
+
+    DisposableEffect(toolbarState) {
+        onDispose {
+            toolbarState.reset()
+        }
+    }
+
     val videos = remember(files) { files.filter { it.mimeType.startsWith("video/") } }
     val images = remember(files) { files.filter { it.mimeType.startsWith("image/") } }
     val otherFiles = remember(files) { files.filter { !it.mimeType.startsWith("image/") && !it.mimeType.startsWith("video/") } }
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Scaffold(
-            floatingActionButton = {
-            if (!isMultiSelectMode) {
-                ExtendedFloatingActionButton(
-                    onClick = { 
-                        onPickingFilesChange(true)
-                        pickFilesLauncher.launch(arrayOf("*/*")) 
-                    },
-                    icon = { Icon(Icons.Default.Add, null) },
-                    text = { Text("Import") },
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    shape = MaterialTheme.shapes.large
-                )
-            }
-        },
-        bottomBar = {
-            if (isMultiSelectMode) {
-                BottomAppBar(
-                    actions = {
-                        IconButton(onClick = { selectedFiles = emptySet() }) { Icon(Icons.Default.Close, null) }
-                        Text("${selectedFiles.size} selected")
-                    },
-                    floatingActionButton = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilledTonalButton(onClick = { showRestoreConfirm = true }) {
-                                Icon(Icons.Default.Restore, null)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Restore")
-                            }
-                            FilledTonalButton(
-                                onClick = { showDeleteConfirm = true },
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                                )
-                            ) {
-                                Icon(Icons.Default.Delete, null)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Delete")
-                            }
-                        }
-                    }
-                )
-            }
-        },
-        containerColor = Color.Transparent
-    ) { paddingValues ->
         if (isLoading) {
-            VaultLoadingScreen(paddingValues)
+            VaultLoadingScreen()
         } else if (files.isEmpty()) {
-            EmptyVaultScreen(paddingValues)
+            EmptyVaultScreen(onImportClick = triggerImport)
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
-                contentPadding = PaddingValues(16.dp),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    top = 16.dp,
+                    end = 16.dp,
+                    bottom = navBarBottom + 96.dp
+                ),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -280,26 +315,30 @@ fun VaultTab(
                             onLongClick = { toggleSelection(file.id) })
                     }
                 }
-                item(span = { GridItemSpan(3) }) { Spacer(modifier = Modifier.height(80.dp)) }
             }
         }
-    }
 
-    if (showDeleteConfirm || showRestoreConfirm) {
-        val isDelete = showDeleteConfirm
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false; showRestoreConfirm = false },
-            title = { Text(if (isDelete) "Delete" else "Restore") },
-            text = { Text(if (isDelete) "Permanently delete ${selectedFiles.size} files?" else "Restore ${selectedFiles.size} files?") },
-            confirmButton = {
-                TextButton(onClick = { if (isDelete) executeDelete() else executeRestore(); showDeleteConfirm = false; showRestoreConfirm = false }) {
-                    Text(if (isDelete) "Delete" else "Restore", color = if (isDelete) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+        if (showDeleteConfirm || showRestoreConfirm) {
+            val isDelete = showDeleteConfirm
+            AlertDialog(
+                onDismissRequest = { showDeleteConfirm = false; showRestoreConfirm = false },
+                title = { Text(stringResource(if (isDelete) R.string.action_delete else R.string.action_restore)) },
+                text = { Text(if (isDelete) "Permanently delete ${selectedFiles.size} files?" else "Restore ${selectedFiles.size} files?") },
+                confirmButton = {
+                    TextButton(onClick = { if (isDelete) executeDelete() else executeRestore(); showDeleteConfirm = false; showRestoreConfirm = false }) {
+                        Text(
+                            stringResource(if (isDelete) R.string.action_delete else R.string.action_restore),
+                            color = if (isDelete) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                        )
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDeleteConfirm = false; showRestoreConfirm = false }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
                 }
-            },
-            dismissButton = { TextButton(onClick = { showDeleteConfirm = false; showRestoreConfirm = false }) { Text("Cancel") } }
-        )
-    }
-
+            )
+        }
     if (isProcessing) {
         Dialog(onDismissRequest = {}) {
             Surface(
@@ -324,46 +363,48 @@ fun VaultTab(
         }
     }
 
-    restoredPopupMessage?.let { msg ->
-        LaunchedEffect(msg) {
-            delay(4000)
-            restoredPopupMessage = null
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = 32.dp, start = 16.dp, end = 16.dp),
-            contentAlignment = Alignment.BottomCenter
-        ) {
+        restoredPopupMessage?.let { msg ->
+            LaunchedEffect(msg) {
+                delay(4000)
+                restoredPopupMessage = null
+            }
             Box(
                 modifier = Modifier
-                    .wrapContentSize()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.95f))
-                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f), RoundedCornerShape(16.dp))
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
-                    .animateContentSize()
+                    .fillMaxSize()
+                    .navigationBarsPadding()
+                    .padding(bottom = 92.dp, start = 16.dp, end = 16.dp),
+                contentAlignment = Alignment.BottomCenter
             ) {
-                Text(
-                    text = msg,
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.inverseSurface,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+                    contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                    shadowElevation = 3.dp,
+                    modifier = Modifier
+                        .wrapContentSize()
+                        .animateContentSize()
+                ) {
+                    Text(
+                        text = msg,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                    )
+                }
             }
         }
-    }
     }
 }
 
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private fun VaultLoadingScreen(paddingValues: PaddingValues) {
+private fun VaultLoadingScreen() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(paddingValues),
+            .navigationBarsPadding()
+            .padding(bottom = 80.dp),
         contentAlignment = Alignment.Center
     ) {
         LoadingIndicator()
@@ -461,7 +502,13 @@ private fun formatFileSize(size: Long): String {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LockedVaultScreen(onUnlockRequest: () -> Unit) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .navigationBarsPadding()
+            .padding(bottom = 80.dp),
+        contentAlignment = Alignment.Center
+    ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
             Box(modifier = Modifier.size(96.dp).clip(MaterialTheme.shapes.extraLarge).background(MaterialTheme.colorScheme.surfaceBright), contentAlignment = Alignment.Center) {
                 Icon(Icons.Filled.Lock, null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
@@ -482,14 +529,33 @@ private fun LockedVaultScreen(onUnlockRequest: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun EmptyVaultScreen(paddingValues: PaddingValues) {
-    Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
+private fun EmptyVaultScreen(onImportClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .navigationBarsPadding()
+            .padding(bottom = 80.dp),
+        contentAlignment = Alignment.Center
+    ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
             Icon(Icons.Outlined.FolderOpen, null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
             Spacer(modifier = Modifier.height(16.dp))
             Text(stringResource(R.string.vault_empty_title), style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(8.dp))
             Text(stringResource(R.string.vault_empty_description), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(modifier = Modifier.height(24.dp))
+            FilledTonalButton(
+                onClick = onImportClick,
+                shape = MaterialTheme.shapes.extraLarge,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            ) {
+                Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.action_import_vault))
+            }
         }
     }
 }
