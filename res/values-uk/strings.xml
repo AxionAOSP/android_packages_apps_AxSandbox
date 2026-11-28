@@ -91,6 +91,7 @@
     <string name="vault_empty_description">Імпортовані файли буде переміщено сюди й приховано від інших застосунків</string>
     <string name="action_import_vault">Імпортувати до сховища</string>
     <string name="action_export">Експортувати</string>
+    <string name="action_restore">Restore</string>
     <string name="action_delete">Видалити</string>
     <string name="vault_import_success">%d файлів додано до сховища</string>
     <string name="vault_import_error">Не вдалося імпортувати файли</string>
