@@ -91,6 +91,7 @@
     <string name="vault_empty_description">Импортируемые вами файлы будут перемещены сюда и скрыты от других приложений</string>
     <string name="action_import_vault">Импорт в хранилище</string>
     <string name="action_export">Экспорт</string>
+    <string name="action_restore">Restore</string>
     <string name="action_delete">Удалить</string>
     <string name="vault_import_success">Добавлено в хранилище файлов - %d</string>
     <string name="vault_import_error">Не удалось импортировать некоторые файлы</string>
