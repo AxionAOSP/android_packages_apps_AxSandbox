@@ -91,6 +91,7 @@
     <string name="vault_empty_description">Files you import will be moved here and hidden from other apps</string>
     <string name="action_import_vault">Import to Vault</string>
     <string name="action_export">Export</string>
+    <string name="action_restore">Restore</string>
     <string name="action_delete">Usuń</string>
     <string name="vault_import_success">%d files added to vault</string>
     <string name="vault_import_error">Failed to import some files</string>
