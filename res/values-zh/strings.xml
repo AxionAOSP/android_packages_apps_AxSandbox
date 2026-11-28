@@ -91,6 +91,7 @@
     <string name="vault_empty_description">你导入的文件将移至此处，并对其他应用程序隐藏</string>
     <string name="action_import_vault">导入到保险库</string>
     <string name="action_export">导出</string>
+    <string name="action_restore">Restore</string>
     <string name="action_delete">删除</string>
     <string name="vault_import_success">%d 文件已添加到保险库</string>
     <string name="vault_import_error">部分文件导入失败</string>
