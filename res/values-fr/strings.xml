@@ -19,7 +19,7 @@
     <!-- Main screen -->
     <string name="sandbox_title">Sandbox</string>
     <string name="search_hint">Search apps\u2026</string>
-    <string name="tab_apps">Apps</string>
+    <string name="tab_apps">Applications</string>
     <string name="tab_notifications">Notifications</string>
     <string name="tab_vault">Vault</string>
     <string name="no_apps_found">No apps found</string>
@@ -120,7 +120,7 @@
     <string name="password_prompt_unlock">Enter your password to unlock private apps</string>
     <string name="password_error_mismatch">Passwords mismatched. Try again or go back.</string>
     <string name="password_error_incorrect">Incorrect password</string>
-    <string name="password_label">Password</string>
+    <string name="password_label">Mot de passe</string>
     <string name="password_placeholder">Enter password</string>
     <string name="action_continue">Continue</string>
     <string name="action_set_password">Set Password</string>
@@ -141,7 +141,7 @@
     <string name="setup_description">Choose how you want to protect your hidden apps</string>
     <string name="setup_pin_title">PIN</string>
     <string name="setup_pin_description">4-digit code</string>
-    <string name="setup_password_title">Password</string>
+    <string name="setup_password_title">Mot de passe</string>
     <string name="setup_password_description">Alphanumeric password</string>
     <string name="setup_pattern_title">Pattern</string>
     <string name="setup_pattern_description">Draw pattern to unlock</string>
@@ -156,10 +156,10 @@
     <string name="action_cancel">Annuler</string>
     <!-- Security questions -->
     <string name="question_pet_name">What is your pet\u0027s name?</string>
-    <string name="question_birth_city">What city were you born in?</string>
-    <string name="question_favorite_movie">What is your favorite movie?</string>
+    <string name="question_birth_city">Dans quelle ville êtes-vous né ?</string>
+    <string name="question_favorite_movie">Quel est votre film préféré ?</string>
     <string name="question_mother_maiden">What is your mother\u0027s maiden name?</string>
-    <string name="question_first_car">What was your first car?</string>
+    <string name="question_first_car">Quelle était votre première voiture ?</string>
     <!-- Forgot password screen -->
     <string name="forgot_password_title">Forgot Password</string>
     <string name="forgot_password_description">Answer your security question to reset your password</string>
@@ -173,7 +173,7 @@
     <string name="settings_security_title">Private apps security</string>
     <string name="settings_current_lock_type">Current Lock Type</string>
     <string name="settings_lock_type_pin">PIN (4 digits)</string>
-    <string name="settings_lock_type_password">Password</string>
+    <string name="settings_lock_type_password">Mot de passe</string>
     <string name="settings_lock_type_pattern">Pattern</string>
     <string name="settings_lock_type_none">Not set</string>
     <string name="settings_use_pin">Use PIN</string>
