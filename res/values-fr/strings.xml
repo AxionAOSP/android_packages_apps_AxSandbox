@@ -65,7 +65,7 @@
     <string name="spoof_dev_settings_description">Hide developer options, ADB, and USB debugging status from this app</string>
     <string name="spoof_adb_enabled">ADB</string>
     <string name="spoof_adb_enabled_description">Report ADB as disabled</string>
-    <string name="spoof_dev_settings_enabled">Options pour les développeurs</string>
+    <string name="spoof_dev_settings_enabled">Options de développement</string>
     <string name="spoof_dev_settings_enabled_description">Report developer options as disabled</string>
     <string name="spoof_adb_wifi_enabled">Wireless Debugging</string>
     <string name="spoof_adb_wifi_enabled_description">Report wireless debugging as disabled</string>
@@ -167,7 +167,7 @@
     <string name="forgot_password_error">Incorrect answer. Please try again.</string>
     <string name="forgot_password_reset_title">Reset Password?</string>
     <string name="forgot_password_reset_message">This will clear your current password and you\u0027ll need to set up a new one. All private app data will remain intact.</string>
-    <string name="action_reset">Reset</string>
+    <string name="action_reset">Réinitialiser</string>
     <!-- Settings screen -->
     <string name="settings_title">Paramètres</string>
     <string name="settings_security_title">Private apps security</string>
