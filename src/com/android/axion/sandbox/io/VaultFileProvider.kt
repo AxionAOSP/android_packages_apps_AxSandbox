@@ -31,6 +31,10 @@ import android.provider.OpenableColumns
 import android.util.Log
 
 class VaultFileProvider : ContentProvider() {
+    private val vaultManager: FileVaultManager? by lazy {
+        context?.applicationContext?.let { FileVaultManager(it) }
+    }
+
     private fun caller(): String = try {
         "${getCallingPackage() ?: "unknown"}/${Binder.getCallingUid()}"
     } catch (e: SecurityException) {
@@ -50,26 +54,19 @@ class VaultFileProvider : ContentProvider() {
             return null
         }
 
-        val context = context ?: return null
+        val manager = vaultManager ?: return null
         val fileId = uri.lastPathSegment ?: return null
-        val vaultManager = FileVaultManager(context)
-        val vaultFile = vaultManager.getFileById(fileId) ?: run {
+        val vaultFile = manager.getFileById(fileId) ?: run {
             Log.w(TAG, "openFile missing id=$fileId caller=${caller()} uri=$uri")
             return null
         }
         Log.i(TAG, "openFile caller=${caller()} id=$fileId mode=$mode mime=${vaultFile.mimeType} size=${vaultFile.size}")
-        return vaultManager.openDecryptedFile(vaultFile)
+        return manager.openDecryptedFile(vaultFile)
     }
 
     override fun openAssetFile(uri: Uri, mode: String): AssetFileDescriptor? {
         val descriptor = openFile(uri, mode) ?: return null
-        val length = descriptor.statSize
-        Log.i(TAG, "openAssetFile caller=${caller()} uri=$uri mode=$mode length=$length")
-        return AssetFileDescriptor(
-            descriptor,
-            0,
-            if (length >= 0) length else AssetFileDescriptor.UNKNOWN_LENGTH
-        )
+        return AssetFileDescriptor(descriptor, 0, AssetFileDescriptor.UNKNOWN_LENGTH)
     }
 
     override fun openTypedAssetFile(uri: Uri, mimeTypeFilter: String, opts: Bundle?): AssetFileDescriptor? {
@@ -93,10 +90,9 @@ class VaultFileProvider : ContentProvider() {
             return null
         }
 
-        val context = context ?: return null
+        val manager = vaultManager ?: return null
         val fileId = uri.lastPathSegment ?: return null
-        val vaultManager = FileVaultManager(context)
-        val vaultFile = vaultManager.getFileById(fileId) ?: run {
+        val vaultFile = manager.getFileById(fileId) ?: run {
             Log.w(TAG, "query missing id=$fileId caller=${caller()} uri=$uri projection=${projection?.contentToString()}")
             return null
         }
@@ -117,7 +113,9 @@ class VaultFileProvider : ContentProvider() {
                 OpenableColumns.DISPLAY_NAME, MediaStore.MediaColumns.DISPLAY_NAME -> row.add(vaultFile.name)
                 OpenableColumns.SIZE, MediaStore.MediaColumns.SIZE -> row.add(vaultFile.size)
                 MediaStore.MediaColumns.MIME_TYPE -> row.add(vaultFile.mimeType)
-                MediaStore.MediaColumns.DATE_MODIFIED -> row.add(System.currentTimeMillis() / 1000)
+                MediaStore.MediaColumns.DATE_MODIFIED -> row.add(
+                    if (vaultFile.added > 0L) vaultFile.added / 1000L else System.currentTimeMillis() / 1000L
+                )
                 else -> row.add(null)
             }
         }
@@ -130,11 +128,9 @@ class VaultFileProvider : ContentProvider() {
             return null
         }
 
-        val context = context ?: return null
+        val manager = vaultManager ?: return null
         val fileId = uri.lastPathSegment ?: return null
-        val type = FileVaultManager(context).getFileById(fileId)?.mimeType
-        Log.i(TAG, "getType caller=${caller()} id=$fileId type=$type uri=$uri")
-        return type
+        return manager.getFileById(fileId)?.mimeType
     }
 
     private companion object {
