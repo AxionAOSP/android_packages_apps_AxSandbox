@@ -56,6 +56,10 @@ import com.android.axion.sandbox.R
 import com.android.axion.sandbox.io.FileVaultManager
 import com.android.axion.sandbox.io.VaultFile
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+
+private val THUMB_DECODE_SEMAPHORE = Semaphore(3)
 
 @Stable
 class VaultToolbarState {
@@ -116,7 +120,7 @@ fun VaultTab(
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val vaultManager = remember { FileVaultManager(context) }
+    val vaultManager = remember(context) { FileVaultManager(context.applicationContext) }
     var files by remember { mutableStateOf<List<VaultFile>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
 
@@ -420,15 +424,20 @@ private fun SectionHeader(title: String) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MediaGridItem(file: VaultFile, vaultManager: FileVaultManager, isSelected: Boolean, isVideo: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
-    var bitmap by remember(file.id) { mutableStateOf<Bitmap?>(null) }
-    
-    LaunchedEffect(file.id) {
+    var bitmap by remember(file.id, isVideo) {
+        mutableStateOf(vaultManager.peekCachedThumbnail(file.id, isVideo))
+    }
+
+    LaunchedEffect(file.id, isVideo) {
         if (bitmap == null) {
-            withContext(Dispatchers.IO) {
-                val decoded = if (isVideo) vaultManager.decryptToVideoThumbnail(file) 
-                              else vaultManager.decryptToBitmap(file)
-                withContext(Dispatchers.Main) { bitmap = decoded }
+            val decoded = withContext(Dispatchers.IO) {
+                vaultManager.peekCachedThumbnail(file.id, isVideo)
+                    ?: THUMB_DECODE_SEMAPHORE.withPermit {
+                        if (isVideo) vaultManager.decryptToVideoThumbnail(file)
+                        else vaultManager.decryptToBitmap(file)
+                    }
             }
+            bitmap = decoded
         }
     }
 

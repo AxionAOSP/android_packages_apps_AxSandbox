@@ -102,7 +102,9 @@ class MainActivity : ComponentActivity() {
 
         securityManager = SandboxSecurityManager(this)
         backupManager = BackupManager(this)
-        VaultAccessController.lock(this)
+        if (savedInstanceState == null) {
+            VaultAccessController.lock(this)
+        }
 
         setContent {
             SandboxTheme {
@@ -239,8 +241,11 @@ fun SandboxNavigation(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
-            VaultAccessController.lock(context)
             lifecycleOwner.lifecycle.removeObserver(observer)
+            val activity = context as? ComponentActivity
+            if (activity?.isChangingConfigurations != true) {
+                VaultAccessController.lock(context)
+            }
         }
     }
 

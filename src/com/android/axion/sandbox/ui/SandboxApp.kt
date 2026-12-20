@@ -206,7 +206,6 @@ private const val SHEET_HEIGHT_FRACTION = 0.75f
 data class AppInfo(
     val packageName: String,
     val label: String,
-    val icon: Drawable,
     val iconPainter: Painter = EmptyPainter,
     val uid: Int,
     val isLocked: Boolean,
@@ -301,7 +300,6 @@ fun SandboxApp(
                             AppInfo(
                                 packageName = entry.packageName,
                                 label = entry.label,
-                                icon = entry.icon,
                                 iconPainter = painter,
                                 uid = 0,
                                 isLocked = userPkgs.locked.contains(entry.packageName),
@@ -385,17 +383,23 @@ fun SandboxApp(
 
     DisposableEffect(Unit) {
         val sandboxManager = context.getSystemService(Context.AX_SANDBOX_SERVICE) as? android.app.AxSandboxManager
+        val activeKeys = HashSet<String>()
 
         val listener = object : IHiddenNotificationListener.Stub() {
             override fun onHiddenNotificationPosted(info: HiddenNotificationInfo) {
+                val key = info.key ?: return
                 scope.launch(Dispatchers.Main) {
-                    notificationCount++
+                    if (activeKeys.add(key)) {
+                        notificationCount = activeKeys.size
+                    }
                 }
             }
 
             override fun onHiddenNotificationRemoved(key: String) {
                 scope.launch(Dispatchers.Main) {
-                    if (notificationCount > 0) notificationCount--
+                    if (activeKeys.remove(key)) {
+                        notificationCount = activeKeys.size
+                    }
                 }
             }
         }
@@ -403,9 +407,11 @@ fun SandboxApp(
         try {
             sandboxManager?.registerHiddenNotificationListener(listener)
             scope.launch(Dispatchers.IO) {
-                val count = sandboxManager?.hiddenNotifications?.size ?: 0
+                val keys = sandboxManager?.hiddenNotifications?.mapNotNull { it.key } ?: emptyList()
                 withContext(Dispatchers.Main) {
-                    notificationCount = count
+                    activeKeys.clear()
+                    activeKeys.addAll(keys)
+                    notificationCount = activeKeys.size
                 }
             }
         } catch (e: Exception) {
@@ -2294,12 +2300,7 @@ private fun launchApp(context: Context, packageName: String, userId: Int = 0) {
 }
 
 private object AppIconCache {
-    private val cache = LruCache<String, Painter>(1024)
-
-    fun get(key: String): Painter? = cache.get(key)
-    fun put(key: String, painter: Painter) {
-        cache.put(key, painter)
-    }
+    private val cache = LruCache<String, Painter>(320)
 
     fun loadIconPainter(
         packageName: String,
@@ -2309,8 +2310,7 @@ private object AppIconCache {
         targetPx: Int
     ): Painter {
         val key = "${packageName}_$userId"
-        val cached = cache.get(key)
-        if (cached != null) return cached
+        cache.get(key)?.let { return it }
 
         val shadowedDrawable = try {
             iconDrawableFactory.getShadowedIcon(icon)
@@ -2318,8 +2318,17 @@ private object AppIconCache {
             icon
         }
 
-        val bitmapWidth = if (shadowedDrawable.intrinsicWidth > 0) shadowedDrawable.intrinsicWidth else targetPx * 2
-        val bitmapHeight = if (shadowedDrawable.intrinsicHeight > 0) shadowedDrawable.intrinsicHeight else targetPx * 2
+        val maxPx = (targetPx * 2).coerceIn(64, 256)
+        val bitmapWidth = if (shadowedDrawable.intrinsicWidth > 0) {
+            shadowedDrawable.intrinsicWidth.coerceAtMost(maxPx)
+        } else {
+            maxPx
+        }
+        val bitmapHeight = if (shadowedDrawable.intrinsicHeight > 0) {
+            shadowedDrawable.intrinsicHeight.coerceAtMost(maxPx)
+        } else {
+            maxPx
+        }
         val bitmap = shadowedDrawable.toBitmap(bitmapWidth, bitmapHeight, Bitmap.Config.ARGB_8888)
         val painter = BitmapPainter(bitmap.asImageBitmap(), filterQuality = FilterQuality.High)
         cache.put(key, painter)
