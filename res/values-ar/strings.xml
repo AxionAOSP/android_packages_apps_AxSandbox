@@ -91,6 +91,7 @@
     <string name="vault_empty_description">Files you import will be moved here and hidden from other apps</string>
     <string name="action_import_vault">Import to Vault</string>
     <string name="action_export">Export</string>
+    <string name="action_restore">Restore</string>
     <string name="action_delete">يمسح</string>
     <string name="vault_import_success">%d files added to vault</string>
     <string name="vault_import_error">Failed to import some files</string>
@@ -181,7 +182,7 @@
     <string name="settings_use_password_summary">رمز بحروف وأرقام</string>
     <string name="settings_use_pattern">استخدم نمط</string>
     <string name="settings_use_pattern_summary">ارسم النمط لفتح القُفْل</string>
-    <string name="settings_biometrics_title">Biometrics</string>
+    <string name="settings_biometrics_title">حيويات</string>
     <string name="settings_biometric_unlock">فك القفل بالحيويات</string>
     <string name="settings_biometric_unlock_summary">استعمل بصمة إصبع أو بصمة وجه</string>
     <string name="settings_auto_biometric">إظهار تلقائي لقائمة طلب البصمة</string>
@@ -208,7 +209,7 @@
     <string name="settings_private_timeout">Collapse after timeout</string>
     <string name="settings_private_timeout_summary">Collapse after %ds of leaving the app</string>
     <string name="settings_timeout_title">Lock Timeout</string>
-    <string name="settings_about_title">About</string>
+    <string name="settings_about_title">حول</string>
     <string name="settings_version">أصدار</string>
     <string name="settings_version_value">2.0.0</string>
     <!-- Backup and Restore -->

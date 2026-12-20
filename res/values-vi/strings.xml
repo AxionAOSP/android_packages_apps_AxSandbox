@@ -91,6 +91,7 @@
     <string name="vault_empty_description">Files you import will be moved here and hidden from other apps</string>
     <string name="action_import_vault">Import to Vault</string>
     <string name="action_export">Export</string>
+    <string name="action_restore">Restore</string>
     <string name="action_delete">Xóa</string>
     <string name="vault_import_success">%d files added to vault</string>
     <string name="vault_import_error">Failed to import some files</string>
@@ -208,7 +209,7 @@
     <string name="settings_private_timeout">Collapse after timeout</string>
     <string name="settings_private_timeout_summary">Collapse after %ds of leaving the app</string>
     <string name="settings_timeout_title">Lock Timeout</string>
-    <string name="settings_about_title">About</string>
+    <string name="settings_about_title">Về</string>
     <string name="settings_version">Phiên bản</string>
     <string name="settings_version_value">2.0.0</string>
     <!-- Backup and Restore -->

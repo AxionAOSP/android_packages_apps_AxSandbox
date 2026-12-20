@@ -19,7 +19,7 @@
     <!-- Main screen -->
     <string name="sandbox_title">Sandbox</string>
     <string name="search_hint">Search apps\u2026</string>
-    <string name="tab_apps">Apps</string>
+    <string name="tab_apps">Applications</string>
     <string name="tab_notifications">Notifications</string>
     <string name="tab_vault">Vault</string>
     <string name="no_apps_found">No apps found</string>
@@ -65,7 +65,7 @@
     <string name="spoof_dev_settings_description">Hide developer options, ADB, and USB debugging status from this app</string>
     <string name="spoof_adb_enabled">ADB</string>
     <string name="spoof_adb_enabled_description">Report ADB as disabled</string>
-    <string name="spoof_dev_settings_enabled">Options pour les développeurs</string>
+    <string name="spoof_dev_settings_enabled">Options de développement</string>
     <string name="spoof_dev_settings_enabled_description">Report developer options as disabled</string>
     <string name="spoof_adb_wifi_enabled">Wireless Debugging</string>
     <string name="spoof_adb_wifi_enabled_description">Report wireless debugging as disabled</string>
@@ -91,6 +91,7 @@
     <string name="vault_empty_description">Files you import will be moved here and hidden from other apps</string>
     <string name="action_import_vault">Import to Vault</string>
     <string name="action_export">Export</string>
+    <string name="action_restore">Restore</string>
     <string name="action_delete">Supprimer</string>
     <string name="vault_import_success">%d files added to vault</string>
     <string name="vault_import_error">Failed to import some files</string>
@@ -119,7 +120,7 @@
     <string name="password_prompt_unlock">Enter your password to unlock private apps</string>
     <string name="password_error_mismatch">Passwords mismatched. Try again or go back.</string>
     <string name="password_error_incorrect">Incorrect password</string>
-    <string name="password_label">Password</string>
+    <string name="password_label">Mot de passe</string>
     <string name="password_placeholder">Enter password</string>
     <string name="action_continue">Continue</string>
     <string name="action_set_password">Set Password</string>
@@ -140,7 +141,7 @@
     <string name="setup_description">Choose how you want to protect your hidden apps</string>
     <string name="setup_pin_title">PIN</string>
     <string name="setup_pin_description">4-digit code</string>
-    <string name="setup_password_title">Password</string>
+    <string name="setup_password_title">Mot de passe</string>
     <string name="setup_password_description">Alphanumeric password</string>
     <string name="setup_pattern_title">Pattern</string>
     <string name="setup_pattern_description">Draw pattern to unlock</string>
@@ -155,10 +156,10 @@
     <string name="action_cancel">Annuler</string>
     <!-- Security questions -->
     <string name="question_pet_name">What is your pet\u0027s name?</string>
-    <string name="question_birth_city">What city were you born in?</string>
-    <string name="question_favorite_movie">What is your favorite movie?</string>
+    <string name="question_birth_city">Dans quelle ville êtes-vous né ?</string>
+    <string name="question_favorite_movie">Quel est votre film préféré ?</string>
     <string name="question_mother_maiden">What is your mother\u0027s maiden name?</string>
-    <string name="question_first_car">What was your first car?</string>
+    <string name="question_first_car">Quelle était votre première voiture ?</string>
     <!-- Forgot password screen -->
     <string name="forgot_password_title">Forgot Password</string>
     <string name="forgot_password_description">Answer your security question to reset your password</string>
@@ -166,13 +167,13 @@
     <string name="forgot_password_error">Incorrect answer. Please try again.</string>
     <string name="forgot_password_reset_title">Reset Password?</string>
     <string name="forgot_password_reset_message">This will clear your current password and you\u0027ll need to set up a new one. All private app data will remain intact.</string>
-    <string name="action_reset">Reset</string>
+    <string name="action_reset">Réinitialiser</string>
     <!-- Settings screen -->
     <string name="settings_title">Paramètres</string>
     <string name="settings_security_title">Private apps security</string>
     <string name="settings_current_lock_type">Current Lock Type</string>
     <string name="settings_lock_type_pin">PIN (4 digits)</string>
-    <string name="settings_lock_type_password">Password</string>
+    <string name="settings_lock_type_password">Mot de passe</string>
     <string name="settings_lock_type_pattern">Pattern</string>
     <string name="settings_lock_type_none">Not set</string>
     <string name="settings_use_pin">Use PIN</string>

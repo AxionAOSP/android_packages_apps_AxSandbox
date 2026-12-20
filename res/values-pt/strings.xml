@@ -91,6 +91,7 @@
     <string name="vault_empty_description">Os arquivos que você importar serão movidos para cá e ocultados de outros apps</string>
     <string name="action_import_vault">Importar para o Cofre</string>
     <string name="action_export">Exportar</string>
+    <string name="action_restore">Restore</string>
     <string name="action_delete">Deletar</string>
     <string name="vault_import_success">Arquivos %d adicionados ao cofre</string>
     <string name="vault_import_error">Falha ao importar alguns arquivos</string>
@@ -181,7 +182,7 @@
     <string name="settings_use_password_summary">Senha Alfanumérica</string>
     <string name="settings_use_pattern">Usar Padrão</string>
     <string name="settings_use_pattern_summary">Desenhe o padrão para desbloquear</string>
-    <string name="settings_biometrics_title">Biométricas</string>
+    <string name="settings_biometrics_title">Biometria</string>
     <string name="settings_biometric_unlock">Desbloquear com biometria</string>
     <string name="settings_biometric_unlock_summary">Usar impressão digital ou desbloqueio facial</string>
     <string name="settings_auto_biometric">Exibir automaticamente o prompt biométrico</string>

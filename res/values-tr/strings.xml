@@ -91,6 +91,7 @@
     <string name="vault_empty_description">Files you import will be moved here and hidden from other apps</string>
     <string name="action_import_vault">Import to Vault</string>
     <string name="action_export">Export</string>
+    <string name="action_restore">Restore</string>
     <string name="action_delete">Sil</string>
     <string name="vault_import_success">%d files added to vault</string>
     <string name="vault_import_error">Failed to import some files</string>
@@ -181,7 +182,7 @@
     <string name="settings_use_password_summary">Harf ve rakam içeren şifre girin</string>
     <string name="settings_use_pattern">Desen Kullan</string>
     <string name="settings_use_pattern_summary">Kilidi açmak için desen çizin</string>
-    <string name="settings_biometrics_title">Biometrics</string>
+    <string name="settings_biometrics_title">Biyometri</string>
     <string name="settings_biometric_unlock">Kilidi biyometri ile aç</string>
     <string name="settings_biometric_unlock_summary">Parmak izi veya yüz tanıma kullan</string>
     <string name="settings_auto_biometric">Biyometrik istemi otomatik göster</string>
@@ -208,7 +209,7 @@
     <string name="settings_private_timeout">Zaman aşımından sonra daralt</string>
     <string name="settings_private_timeout_summary">Collapse after %ds of leaving the app</string>
     <string name="settings_timeout_title">Kilit Zaman Aşımı</string>
-    <string name="settings_about_title">About</string>
+    <string name="settings_about_title">Hakkında</string>
     <string name="settings_version">Sürüm</string>
     <string name="settings_version_value">2.0.0</string>
     <!-- Backup and Restore -->

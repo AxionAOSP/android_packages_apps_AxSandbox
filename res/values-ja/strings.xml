@@ -92,6 +92,7 @@
     <string name="action_import_vault">Vault にインポート</string>
     <string name="action_export">エクスポート</string>
     <string name="action_delete">削除</string>
+    <string name="action_restore">Restore</string>
     <string name="vault_import_success">%d個のファイルが Vault に追加されました</string>
     <string name="vault_import_error">一部のファイルのインポートに失敗しました</string>
     <string name="export_success">Vault からファイルを復元しました</string>
