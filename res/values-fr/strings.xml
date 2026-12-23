@@ -43,8 +43,8 @@
     <string name="lock_app_title">Lock App</string>
     <string name="lock_app_description">Require authentication to open this app</string>
     <string name="hide_app_title">Hide App</string>
-    <string name="hide_app_description_off">Hide from launcher, other apps, block activity launches, and silence notifications</string>
-    <string name="hide_app_description_on">Masqué dans le lanceur et à toutes les autres applications, lancements d\'activité bloqués, et notifications complètement désactivées</string>
+    <string name="hide_app_description_off">Masquer du lanceur, des autres applications, bloquer les lancements d\'activité, et désactiver les notifications</string>
+    <string name="hide_app_description_on">Masqué du lanceur et de toutes les autres applications, lancements d\'activité bloqués, et notifications complètement désactivées</string>
     <string name="hide_from_launcher_title">Hide from Launcher</string>
     <string name="hide_from_launcher_description_off">Hide this app icon from the home screen and app drawer</string>
     <string name="hide_from_launcher_description_on">Hidden from home screen app drawer (launches and notifications remain open)</string>
