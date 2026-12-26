@@ -91,7 +91,7 @@
     <string name="vault_empty_description">Імпортовані файли буде переміщено сюди й приховано від інших застосунків</string>
     <string name="action_import_vault">Імпортувати до сховища</string>
     <string name="action_export">Експортувати</string>
-    <string name="action_restore">Restore</string>
+    <string name="action_restore">Відновити</string>
     <string name="action_delete">Видалити</string>
     <string name="vault_import_success">%d файлів додано до сховища</string>
     <string name="vault_import_error">Не вдалося імпортувати файли</string>
@@ -212,6 +212,7 @@
     <string name="settings_about_title">Про додаток</string>
     <string name="settings_version">Версія</string>
     <string name="settings_version_value">2.0.0</string>
+    <!-- Backup and Restore -->
     <string name="settings_backup_title">Дані та резервне копіювання</string>
     <string name="settings_backup_applist">Резервне копіювання налаштувань списку застосунків</string>
     <string name="settings_backup_applist_summary">Експорт налаштувань заблокованих, прихованих та ізольованих застосунків у файл</string>
